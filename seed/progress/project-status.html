@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{PROJECT_NAME}}: tiến độ</title>
+<style>
+  :root {
+    --bg: #f7f5f1; --card: #ffffff; --ink: #1f2328; --muted: #6b6f76; --line: #e4e0d8;
+    --done: #2f8f5b; --doing: #d08a1e; --todo: #b8b4ab; --block: #c8433a; --accent: #3a6ea5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15171a; --card: #1e2125; --ink: #e8e6e1; --muted: #9a9ea5; --line: #30343a; --todo: #4a4e55; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin-bottom: 24px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .big { font-size: 30px; font-weight: 650; margin-top: 2px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; background: var(--done); }
+  .bar.warn > i { background: var(--doing); }
+  .bar.bad > i { background: var(--block); }
+  h2 { font-size: 16px; margin: 28px 0 10px; }
+  ul.flat { margin: 0; padding-left: 18px; }
+  ul.flat li { margin: 4px 0; }
+  .owner li { color: var(--ink); }
+  .empty { color: var(--muted); font-style: italic; }
+  .phase { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; }
+  .phase summary { list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .phase summary::-webkit-details-marker { display: none; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .s-done { background: var(--done); } .s-doing { background: var(--doing); } .s-todo { background: var(--todo); } .s-blocked { background: var(--block); }
+  .pname { flex: 1; font-weight: 600; }
+  .pmeta { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .mini { width: 90px; height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .mini > i { display: block; height: 100%; background: var(--done); }
+  .tasks { padding: 0 16px 12px 38px; margin: 0; list-style: none; }
+  .tasks li { display: flex; gap: 10px; align-items: baseline; padding: 3px 0; }
+  .tasks .dot { position: relative; top: 1px; width: 8px; height: 8px; }
+  .tag { font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+  .note { color: var(--muted); font-size: 13px; }
+  .legend { color: var(--muted); font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .current { border-color: var(--doing); }
+</style>
+</head>
+<body>
+<main>
+<h1>{{PROJECT_NAME}}</h1>
+<div class="sub" id="sub"></div>
+
+<div class="grid" id="cards">
+  <div class="card"><div class="label">Tiến độ tổng</div><div class="big" id="pct"></div><div class="bar"><i id="pctbar"></i></div><div class="note" id="pctnote"></div></div>
+  <div class="card"><div class="label">Phase hiện tại</div><div class="big" id="cur" style="font-size:20px"></div><div class="note" id="curtask"></div></div>
+</div>
+
+<h2>Cần bạn quyết định</h2>
+<ul class="flat owner" id="decisions"></ul>
+
+<h2>Cần bạn làm</h2>
+<ul class="flat owner" id="actions"></ul>
+
+<h2>Đang vướng</h2>
+<ul class="flat" id="blockers"></ul>
+
+<h2>Các phase</h2>
+<div id="phases"></div>
+<div class="legend">
+  <span><i class="dot s-done"></i>Xong</span><span><i class="dot s-doing"></i>Đang làm</span>
+  <span><i class="dot s-todo"></i>Chưa làm</span><span><i class="dot s-blocked"></i>Vướng</span>
+  <span><span class="tag">trả phí</span> cần bạn duyệt chi phí</span><span><span class="tag">bạn</span> việc của bạn</span>
+</div>
+
+<h2>Nhật ký</h2>
+<ul class="flat" id="log"></ul>
+</main>
+
+<!-- Agents: update only this STATUS block. status: done | doing | todo | blocked. Keep text short, in the owner's language.
+     budget: one entry per paid service; stopAt is optional. Unplanned work goes in the phase with id "+". -->
+<script id="status-data">
+const STATUS = {
+  updated: "{{SETUP_DATE}}",
+  deadline: "{{DEADLINE}}",
+  budget: [
+    // { name: "Tên dịch vụ", spent: 0, ceiling: 20, stopAt: 15, unit: "$" }
+  ],
+  decisions: [],
+  actions: [],
+  blockers: [],
+  phases: [
+    { id: 0, name: "Nền móng repo", due: "", tasks: [
+      { t: "Rules, .workspace, git policy, CI, quét secret", s: "doing" } ] },
+    { id: "+", name: "Phát sinh (ngoài kế hoạch)", due: "", tasks: [] }
+  ],
+  log: [
+    "{{SETUP_DATE}}: cài agent workflow"
+  ]
+};
+</script>
+
+<script>
+(function () {
+  const S = STATUS, $ = (id) => document.getElementById(id);
+  const all = S.phases.flatMap((p) => p.tasks);
+  const done = all.filter((t) => t.s === "done").length;
+  const pct = all.length ? Math.round((done / all.length) * 100) : 0;
+  const phaseState = (p) => {
+    if (!p.tasks.length) return "done";
+    if (p.tasks.some((t) => t.s === "blocked")) return "blocked";
+    if (p.tasks.every((t) => t.s === "done")) return "done";
+    if (p.tasks.some((t) => t.s === "doing" || t.s === "done")) return "doing";
+    return "todo";
+  };
+  const current = S.phases.find((p) => phaseState(p) !== "done");
+  $("sub").textContent = "Cập nhật " + S.updated + (S.deadline ? " · Hạn " + S.deadline : "");
+  $("pct").textContent = pct + "%";
+  $("pctbar").style.width = pct + "%";
+  $("pctnote").textContent = done + "/" + all.length + " task · còn " + S.phases.filter((p) => phaseState(p) !== "done").length + "/" + S.phases.length + " phase";
+  if (current) {
+    $("cur").textContent = "Phase " + current.id + ": " + current.name;
+    const doing = current.tasks.filter((t) => t.s === "doing").map((t) => t.t);
+    const next = current.tasks.find((t) => t.s === "todo");
+    $("curtask").textContent = doing.length ? "Đang làm: " + doing.join("; ") : next ? "Tiếp theo: " + next.t : "";
+  } else { $("cur").textContent = "Đã xong"; }
+  S.budget.forEach((b) => {
+    const unit = b.unit || "$", used = b.ceiling ? b.spent / b.ceiling * 100 : 0;
+    const warn = b.stopAt !== undefined && b.spent >= b.stopAt ? " bad" : used > 50 ? " warn" : "";
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = '<div class="label"></div><div class="big"></div>' + (b.ceiling ? '<div class="bar' + warn + '"><i style="width:' + Math.min(used, 100) + '%"></i></div>' : "") + '<div class="note"></div>';
+    card.querySelector(".label").textContent = b.name + " đã tiêu";
+    card.querySelector(".big").textContent = unit + b.spent.toFixed(2) + (b.ceiling ? " / " + unit + b.ceiling : "");
+    card.querySelector(".note").textContent = b.stopAt !== undefined ? "Tự dừng ở " + unit + b.stopAt : "";
+    $("cards").appendChild(card);
+  });
+  const list = (id, items, empty) => {
+    $(id).innerHTML = items.length ? items.map((x) => "<li>" + x + "</li>").join("") : '<li class="empty">' + empty + "</li>";
+  };
+  list("decisions", S.decisions, "Không có gì");
+  list("actions", S.actions, "Không có gì");
+  list("blockers", S.blockers, "Không vướng gì");
+  list("log", S.log.slice().reverse(), "");
+  $("phases").innerHTML = S.phases.map((p) => {
+    const st = phaseState(p), d = p.tasks.filter((t) => t.s === "done").length;
+    const tasks = p.tasks.map((t) => '<li><i class="dot s-' + t.s + '"></i><span>' + t.t + "</span>" + (t.tag ? ' <span class="tag">' + t.tag + "</span>" : "") + (t.note ? ' <span class="note">' + t.note + "</span>" : "") + "</li>").join("");
+    return '<details class="phase' + (p === current ? " current" : "") + '"' + (p === current ? " open" : "") + '><summary><i class="dot s-' + st + '"></i><span class="pname">Phase ' + p.id + ": " + p.name + '</span><span class="mini"><i style="width:' + (p.tasks.length ? d / p.tasks.length * 100 : 100) + '%"></i></span><span class="pmeta">' + d + "/" + p.tasks.length + (p.due ? " · hạn " + p.due : "") + "</span></summary><ul class=\"tasks\">" + tasks + "</ul></details>";
+  }).join("");
+})();
+</script>
+</body>
+</html>
