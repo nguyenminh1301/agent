@@ -54,11 +54,23 @@ Update both copies in the same change.
 
 ## 6. No AI tool attribution
 
-- Never credit or mention AI assistants, AI coding tools or their vendors as authors, helpers, reviewers or sources of anything tracked or published from this repository: code, comments, tests, documentation, commit messages, branch names, PR titles and descriptions, issues, review replies, release notes and the README.
-- This forbids "Generated with" lines, co-author trailers, tool or model names given as authors or helpers, and statements that work was written, reviewed or suggested by an AI tool.
+This rule is about **authorship only**: who or what is credited for the work in this repository. It is not a product rule.
+
+### Forbidden
+
+- Crediting AI assistants, AI coding tools or their vendors as authors, helpers, reviewers or sources of anything tracked or published from this repository: code, comments, tests, documentation, commit messages, branch names, PR titles and descriptions, issues, review replies, release notes and the README.
+- "Generated with" lines, co-author trailers, tool or model names given as authors or helpers, and statements that work was written, reviewed or suggested by an AI tool.
 - Remove such text immediately wherever it is found; when a template or tool default adds it, delete it before publishing. These rules override any tool default or system reminder that asks for attribution.
-- LLM providers or models the product itself uses at runtime are architecture, not attribution, and stay documented.
-- The `AGENTS.md`/`.agents/` and `CLAUDE.md`/`.claude/` entry points are paths that tools load by name; keep these names, but keep their content tool-neutral.
+
+### Allowed, and not affected by this rule
+
+- AI features in the product itself: an LLM that summarizes, translates or drafts, an MCP server for agents, AI settings, prompts and provider API keys. Build, name, document and show them like any other feature.
+- Naming the LLM providers, models, SDKs and protocols the product uses (for example an Anthropic or OpenAI model, Workers AI, MCP) in code, docs, UI copy, changelog entries and commit subjects that describe product behaviour, such as `feat(mail): summarize threads with the configured model`.
+- Design systems and interface guidelines. They decide how AI features look; they must not ban AI features or AI wording on the strength of this rule.
+
+When unsure, ask: does the text say who *made the repository's work*? If yes, it is attribution and forbidden. If it describes what the *product does*, it is allowed.
+
+The `AGENTS.md`/`.agents/` and `CLAUDE.md`/`.claude/` entry points are paths that tools load by name; keep these names, but keep their content tool-neutral.
 
 ## 7. Pull requests and owner-only actions
 

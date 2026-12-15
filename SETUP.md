@@ -113,7 +113,7 @@ Check the flags with `codex exec --help` first.
   - Create `develop` from `main` if it is missing, with the owner's OK.
   - Branch `chore/common/set-up-agent-workflow` from `develop` and open a PR to `develop`.
   - Merge it with a merge commit once CI is green.
-- Never add AI attribution to commits or PRs (`base.md` §6), even if the tool's default asks for it.
+- Never add AI attribution to commits or PRs (`base.md` §6), even if the tool's default asks for it. The rule covers authorship only; it never limits the product's own AI features, its UI copy or its design system.
 
 ## 6. Skills
 
