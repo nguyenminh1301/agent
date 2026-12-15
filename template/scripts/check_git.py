@@ -9,6 +9,12 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 POLICY = json.loads((ROOT / ".github/git-policy.json").read_text(encoding="utf-8"))
+AI_TOOLS = r"(?:an? )?(?:ai|codex|claude(?: code)?|chatgpt|gpt-?\w*|anthropic|openai|copilot|cursor|kiro|gemini|llm|agent)"
+ATTRIBUTION = (
+    r"co-authored-by|generated (?:with|by)|"
+    rf"\b(?:written|authored|created|made|suggested|reviewed|assisted|drafted|done) (?:by|with|using|via) {AI_TOOLS}\b|"
+    rf"\bwith (?:the )?help (?:of|from) {AI_TOOLS}\b"
+)
 
 
 def check_message(message):
@@ -23,7 +29,8 @@ def check_message(message):
         errors.append("must use type(scope): subject with an allowed type/scope and lowercase subject")
     if message != message.strip():
         errors.append("must not have leading or trailing whitespace")
-    if re.search(r"co-authored-by|generated (?:with|by)|\b(?:codex|claude|chatgpt|anthropic|copilot)\b", message, re.I):
+    # Attribution only: a subject may name a model or provider the product uses at runtime.
+    if re.search(ATTRIBUTION, message, re.I):
         errors.append("must not contain author trailers or agent attribution")
     return errors
 

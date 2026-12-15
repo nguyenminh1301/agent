@@ -26,7 +26,7 @@ The agent follows [SETUP.md](SETUP.md): it inspects the project and asks me a fe
   - One logical change per commit, one line each, no body, no trailers.
   - Branches come from `develop`, and each goes through a PR merged with a merge commit only when CI is green.
   - `develop` reaches `main` only when I say so, in batches.
-- **No AI attribution** anywhere in the repository or on GitHub.
+- **No AI attribution** anywhere in the repository or on GitHub. This covers who made the work only: AI features in the product (an LLM, an MCP server, AI settings in the UI) are normal features and are documented like any other.
 - **Money needs a yes.** Paid API requests, deploys and anything else that costs money are asked for one at a time, and the spend is recorded on the status page.
 - **Secrets stay out.** Agents never read `.env`, and the secret scan runs before anything is published.
 - **Evidence before "done".** A worker's report is a claim, so the orchestrator runs the checks and quotes the output.
